@@ -2,7 +2,7 @@
 
 讓《英雄聯盟》（台服）**介面維持中文，角色的語音與廣播（首殺、雙殺等）改成韓文**的小工具。
 
-![程式畫面](images/screenshot.png)
+<img src="images/screenshot.png" alt="程式畫面" width="265">
 
 ## 下載
 
