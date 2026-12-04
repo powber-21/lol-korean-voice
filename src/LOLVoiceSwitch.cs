@@ -44,7 +44,7 @@ class MainForm : Form
 
     Label lblPath, lblVoice, lblWarn, status;
     ToolTip pathTip;
-    FancyButton btnTw, btnKr, btnUpdTw, btnUpdKr, btnPath;
+    FancyButton btnTw, btnKr, btnUpdTw, btnUpdKr, btnPath, btnCheck;
     ThinProgress progress;
     NotifyIcon tray;
     Timer timer;
@@ -95,7 +95,9 @@ class MainForm : Form
         btnPath = new FancyButton { Location = new Point(328, 8), Size = new Size(60, 28), Accent = Gold, Title = "變更", TitleFont = new Font(FontName, 9.5f, FontStyle.Bold), Small = true };
         card.Controls.Add(btnPath);
         MakeLabel(card, "目前語音", 16, 72, 80, 28, 10, FontStyle.Regular, Grey);
-        lblVoice = MakeLabel(card, "", 96, 68, 290, 32, 14, FontStyle.Bold, Light);
+        lblVoice = MakeLabel(card, "", 96, 68, 220, 32, 14, FontStyle.Bold, Light);
+        btnCheck = new FancyButton { Location = new Point(328, 70), Size = new Size(60, 28), Accent = Gold, Title = "檢查", TitleFont = new Font(FontName, 9.5f, FontStyle.Bold), Small = true };
+        card.Controls.Add(btnCheck);
 
         lblWarn = MakeLabel(this, "", 20, 174, 400, 30, 9.5f, FontStyle.Bold, Red);
         lblWarn.BackColor = Color.FromArgb(253, 230, 226);
@@ -120,6 +122,7 @@ class MainForm : Form
         btnUpdTw.Click += (s, e) => Safe(UpdateTw);
         btnUpdKr.Click += (s, e) => Safe(UpdateKr);
         btnPath.Click += (s, e) => Safe(ChoosePath);
+        btnCheck.Click += (s, e) => Safe(CheckVoice);
         Shown += (s, e) =>
         {
             moveCtrls = new Control[] { btnTw, btnKr, btnUpdTw, btnUpdKr, progress, status };
@@ -250,8 +253,20 @@ class MainForm : Form
     // 遊戲裡的中文語音檔是否已被換成韓文
     bool IsKorean()
     {
+        // 有些小檔案中韓文大小剛好一樣，所以要過半數的語音檔跟韓文備份一樣才算韓文
+        int total = 0, same = 0;
         foreach (var p in GetPairs(Final, "zh_TW", KrDir, "ko_KR", false))
-            if (File.Exists(p.Dst) && new FileInfo(p.Dst).Length == p.Len) return true;
+        {
+            total++;
+            if (File.Exists(p.Dst) && new FileInfo(p.Dst).Length == p.Len) same++;
+        }
+        return total > 0 && same * 2 > total;
+    }
+    // 更新中文備份前用的嚴格檢查：只要有任何一個（非極小的）語音檔是韓文就不行
+    bool HasAnyKorean()
+    {
+        foreach (var p in GetPairs(Final, "zh_TW", KrDir, "ko_KR", false))
+            if (p.Len > 4096 && File.Exists(p.Dst) && new FileInfo(p.Dst).Length == p.Len) return true;
         return false;
     }
     bool HasChineseFiles() { return GetPairs(Final, "zh_TW", Final, "zh_TW", false).Count > 0; }
@@ -291,21 +306,30 @@ class MainForm : Form
         return fail == 0;
     }
 
+    // 重新檢查遊戲裡的語音檔，更新「目前語音」
+    void UpdateVoiceLabel()
+    {
+        if (!IsLolDir(lolDir)) { lblVoice.Text = "—"; lblVoice.ForeColor = Grey; return; }
+        lblVoice.Text = IsKorean() ? "韓文" : "中文";
+        lblVoice.ForeColor = Light;
+    }
+    void CheckVoice()
+    {
+        UpdateVoiceLabel();
+        status.Text = IsLolDir(lolDir) ? "已檢查（" + DateTime.Now.ToString("HH:mm:ss") + "）：目前是" + lblVoice.Text + "語音" : "找不到 LOL，請先按「變更」選擇安裝路徑";
+    }
+
     void RefreshStatus()
     {
         UpdatePrefButtons();
         lblPath.Text = lolDir;
         pathTip.SetToolTip(lblPath, lolDir);
+        UpdateVoiceLabel();
         if (!IsLolDir(lolDir))
         {
-            lblVoice.Text = "—";
-            lblVoice.ForeColor = Grey;
             ShowWarn("找不到 LOL，請按「變更」選擇安裝路徑");
             return;
         }
-        bool kr = IsKorean();
-        lblVoice.Text = kr ? "韓文" : "中文";
-        lblVoice.ForeColor = Light;
         string gv = GameVersion(), kv = BackupVersion(KrDir), tv = BackupVersion(TwDir);
         bool twOk = gv != null && tv == gv, krOk = gv != null && kv == gv;
         bool needUpdate = gv != null && (!twOk || !krOk);
@@ -413,7 +437,7 @@ class MainForm : Form
         int st = LangState("zh_TW");
         if (st == 0) { Warn("遊戲裡還沒有中文語音，請照以下步驟：\n\n" + string.Format(HowToSwitch, "中文（台灣）", "更新中文")); return; }
         if (st == 1) { Warn("中文語音還沒下載完成。\n\n請等 Riot Client 下載完成（按鈕變回「遊玩」）後，再按「更新中文」。"); return; }
-        if (IsKorean()) { Warn("目前是韓文語音，請先按「中文」再更新。"); return; }
+        if (HasAnyKorean()) { Warn("目前是韓文語音，請先按「中文」再更新。"); return; }
         if (UpdateBackup("zh_TW", TwDir))
             Info(BackupVersion(KrDir) == GameVersion()
                 ? "✓ 中文備份已更新。"
@@ -452,7 +476,10 @@ class MainForm : Form
     // ---------- 自動 ----------
     void AutoTick()
     {
-        if (working || !IsLolDir(lolDir)) return;
+        if (working) return;
+        // 視窗開著時，每次檢查都順便更新「目前語音」
+        if (Visible && WindowState != FormWindowState.Minimized) UpdateVoiceLabel();
+        if (!IsLolDir(lolDir)) return;
         bool running = Running(LeagueProcs);
         if (running) { wasRunning = true; restoreAt = DateTime.MinValue; }
         else if (wasRunning)
@@ -500,7 +527,11 @@ class MainForm : Form
             return;
         }
         if (CopyPairs(GetPairs(KrDir, "ko_KR", Final, "zh_TW", true), "切換成韓文"))
-        status.Text = "已自動切換成韓文";
+        {
+            status.Text = "已自動切換成韓文";
+            Balloon("✓ 已切換成韓文語音，可以開始排隊了");
+        }
+        else Balloon("部分檔案切換失敗，請打開工具按一次「韓文」");
         RefreshStatus();
     }
 
