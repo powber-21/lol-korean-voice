@@ -2,6 +2,8 @@
 
 讓《英雄聯盟》（台服）**介面維持中文，角色的語音與廣播（首殺、雙殺等）改成韓文**的小工具。
 
+![程式畫面](images/screenshot.png)
+
 ## 下載
 
 到右側的 **[Releases](../../releases/latest)** 下載`LOL-Voice-Switch.zip`，或按 **[這裡下載](https://github.com/powber-21/lol-korean-voice/releases/latest/download/LOL-Voice-Switch.zip)**（永遠是最新版）。
