@@ -6,7 +6,7 @@
 
 ## 下載
 
-到右側的 **[Releases](../../releases/latest)** 下載`LOL-Voice-Switch.zip`，或按 **[這裡下載](https://github.com/powber-21/lol-korean-voice/releases/latest/download/LOL-Voice-Switch.zip)**（永遠是最新版）。
+到右側的 **[Releases](../../releases/latest)** 下載`LOL-Voice-Switch.zip`，或按 **[這裡下載](https://github.com/powber-21/lol-korean-voice/releases/latest/download/LOL-Voice-Switch.zip)**。
 
 > 第一次開啟時，可能會顯示「Windows已保護您的電腦」。按「其他資訊」→「仍要執行」即可。程式的完整原始碼在`src`資料夾。
 
