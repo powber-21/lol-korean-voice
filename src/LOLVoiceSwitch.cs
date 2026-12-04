@@ -10,7 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("LOL語音切換")]
 [assembly: AssemblyProduct("LOL語音切換")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 class Pair { public string Src, Dst; public long Len; }
 
@@ -19,6 +20,7 @@ class MainForm : Form
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
     const string Title = "LOL 語音切換";
+    const string Version = "1.2"; // 發布新版時，這裡和最上面的 AssemblyVersion 要跟 GitHub Release 版號一起改
     const string DefaultLolDir = @"C:\Riot Games\League of Legends";
     const string ProductSettings = @"C:\ProgramData\Riot Games\Metadata\league_of_legends.live\league_of_legends.live.product_settings.yaml";
     static readonly string[] SubDirs = { "Champions", @"Maps\Shipping" };
@@ -68,7 +70,7 @@ class MainForm : Form
 
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text = Title;
+        Text = Title + " v" + Version;
         ClientSize = new Size(440, 388);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -134,7 +136,7 @@ class MainForm : Form
             Safe(RefreshStatus);
         };
 
-        tray = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Title, Visible = true };
+        tray = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Title + " v" + Version, Visible = true };
         var menu = new ContextMenuStrip();
         menu.Items.Add("開啟", null, (s, e) => ShowWindow());
         menu.Items.Add("設定", null, (s, e) => { ShowWindow(); Safe(OpenSettings); });
@@ -513,7 +515,11 @@ class MainForm : Form
     {
         if (!IsKorean() || BackupVersion(TwDir) != GameVersion()) { RefreshStatus(); return; }
         if (CopyPairs(GetPairs(TwDir, "zh_TW", Final, "zh_TW", true), "切換成中文"))
-        status.Text = "已自動切換成中文";
+        {
+            status.Text = "已自動切換成中文";
+            Balloon("✓ 遊戲已關閉，已切換回中文語音");
+        }
+        else Balloon("部分檔案切換回中文失敗，請打開工具按一次「中文」");
         RefreshStatus();
     }
 
@@ -556,7 +562,7 @@ class MainForm : Form
             f.AutoScaleDimensions = new SizeF(96F, 96F);
             f.AutoScaleMode = AutoScaleMode.Dpi;
             f.Text = "設定";
-            f.ClientSize = new Size(300, 262);
+            f.ClientSize = new Size(300, 290);
             f.FormBorderStyle = FormBorderStyle.FixedDialog;
             f.StartPosition = FormStartPosition.CenterParent;
             f.MaximizeBox = false; f.MinimizeBox = false; f.ShowInTaskbar = false;
@@ -580,6 +586,8 @@ class MainForm : Form
             var ok = new FancyButton { Location = new Point(20, 212), Size = new Size(260, 38), Accent = Gold, Title = "完成", TitleFont = new Font(FontName, 10, FontStyle.Bold) };
             ok.Click += (s, e) => f.Close();
             f.Controls.Add(ok);
+            var ver = MakeLabel(f, "版本 v" + Version, 20, 258, 260, 22, 8.5f, FontStyle.Regular, Grey);
+            ver.TextAlign = ContentAlignment.MiddleCenter;
 
             rKr.CheckedChanged += (s, e) => { if (rKr.Checked) Safe(ToKorean); };
             rTw.CheckedChanged += (s, e) => { if (rTw.Checked) Safe(ToChinese); };
