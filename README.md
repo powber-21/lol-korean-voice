@@ -4,6 +4,12 @@
 
 <img src="images/screenshot.png" alt="程式畫面" width="265">
 
+### 實際效果（介面中文、語音韓文，請開聲音）
+
+[![點擊觀看示範影片](images/demo-thumb.jpg)](images/demo.mp4)
+
+▶ 點上方圖片觀看示範影片
+
 ## 下載
 
 到右側的 **[Releases](../../releases/latest)** 下載`LOL-Voice-Switch.zip`，或按 **[這裡下載](https://github.com/powber-21/lol-korean-voice/releases/latest/download/LOL-Voice-Switch.zip)**。
