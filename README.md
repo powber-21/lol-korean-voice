@@ -4,11 +4,9 @@
 
 <img src="images/screenshot.png" alt="程式畫面" width="265">
 
-### 實際效果（介面中文、語音韓文，請開聲音）
+### 示範影片（中文介面、韓文語音）
 
-[![點擊觀看示範影片](images/demo-thumb.jpg)](images/demo.mp4)
-
-▶ 點上方圖片觀看示範影片
+https://github.com/user-attachments/assets/d88a8bb9-6c53-4ffa-943a-8bbc2ac9da19
 
 ## 下載
 
