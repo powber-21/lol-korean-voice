@@ -10,8 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("LOL語音切換")]
 [assembly: AssemblyProduct("LOL語音切換")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 class Pair { public string Src, Dst; public long Len; }
 
@@ -20,7 +20,7 @@ class MainForm : Form
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
     const string Title = "LOL 語音切換";
-    const string Version = "1.2"; // 發布新版時，這裡和最上面的 AssemblyVersion 要跟 GitHub Release 版號一起改
+    const string Version = "1.3"; // 發布新版時，這裡和最上面的 AssemblyVersion 要跟 GitHub Release 版號一起改
     const string DefaultLolDir = @"C:\Riot Games\League of Legends";
     const string ProductSettings = @"C:\ProgramData\Riot Games\Metadata\league_of_legends.live\league_of_legends.live.product_settings.yaml";
     static readonly string[] SubDirs = { "Champions", @"Maps\Shipping" };
@@ -50,7 +50,7 @@ class MainForm : Form
     ThinProgress progress;
     NotifyIcon tray;
     Timer timer;
-    bool working, reallyExit, startHidden, wasRunning, krDone, trayHintShown;
+    bool working, reallyExit, startHidden, wasRunning, krDone, trayHintShown, startupRestore;
     DateTime uxSince = DateTime.MinValue, restoreAt = DateTime.MinValue;
 
     Label MakeLabel(Control parent, string text, int x, int y, int w, int h, float size, FontStyle style, Color fore)
@@ -151,6 +151,10 @@ class MainForm : Form
         FormClosed += (s, e) => { tray.Visible = false; tray.Dispose(); };
 
         SetStartup();
+        // 上次可能沒正常關（例如遊戲開著就直接關機），語音檔還是韓文。
+        // 程式啟動 5 秒後若 LOL 沒在執行，就先換回中文，免得 Riot Client 以為檔案壞掉而重新下載。
+        restoreAt = DateTime.Now.AddSeconds(5);
+        startupRestore = true;
         timer = new Timer { Interval = 3000 };
         timer.Tick += (s, e) => { try { AutoTick(); } catch { } };
         timer.Start();
@@ -483,7 +487,7 @@ class MainForm : Form
         if (Visible && WindowState != FormWindowState.Minimized) UpdateVoiceLabel();
         if (!IsLolDir(lolDir)) return;
         bool running = Running(LeagueProcs);
-        if (running) { wasRunning = true; restoreAt = DateTime.MinValue; }
+        if (running) { wasRunning = true; restoreAt = DateTime.MinValue; startupRestore = false; }
         else if (wasRunning)
         {
             wasRunning = false; krDone = false; uxSince = DateTime.MinValue;
@@ -513,13 +517,15 @@ class MainForm : Form
 
     void AutoChinese()
     {
+        bool atStartup = startupRestore;
+        startupRestore = false;
         if (!IsKorean() || BackupVersion(TwDir) != GameVersion()) { RefreshStatus(); return; }
         if (CopyPairs(GetPairs(TwDir, "zh_TW", Final, "zh_TW", true), "切換成中文"))
         {
             status.Text = "已自動切換成中文";
-            Balloon("✓ 遊戲已關閉，已切換回中文語音");
+            Balloon(atStartup ? "✓ 已切換回中文語音" : "✓ 遊戲已關閉，已切換至中文語音");
         }
-        else Balloon("部分檔案切換回中文失敗，請打開工具按一次「中文」");
+        else Balloon("部分檔案切換回中文失敗，請打開工具按「中文」");
         RefreshStatus();
     }
 
@@ -535,9 +541,9 @@ class MainForm : Form
         if (CopyPairs(GetPairs(KrDir, "ko_KR", Final, "zh_TW", true), "切換成韓文"))
         {
             status.Text = "已自動切換成韓文";
-            Balloon("✓ 已切換成韓文語音，可以開始排隊了");
+            Balloon("✓ 已切換至韓文語音");
         }
-        else Balloon("部分檔案切換失敗，請打開工具按一次「韓文」");
+        else Balloon("部分檔案切換失敗，請打開工具按「韓文」");
         RefreshStatus();
     }
 
